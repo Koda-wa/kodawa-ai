@@ -16,6 +16,8 @@ import { closeConnectors, ensureConnectors, setConnectorsSink } from './mcp/conn
 import { stopTerminalOnQuit } from './panes/terminal';
 import { registerIpc } from './ipc';
 import { startUpdates } from './updater';
+import { agentApps, closeAgentApps } from './providers/agents';
+import { resetModelCache } from './bedrock/catalog';
 
 const isDev = !!process.env.ELECTRON_RENDERER_URL;
 
@@ -107,6 +109,17 @@ if (!app.requestSingleInstanceLock()) {
     registerBuiltInTools(browser);
     registerIpc(browser);
     void startUpdates(win);
+    // Agent apps signed in on this PC (Antigravity and others): their models join the picker without opening Settings.
+    setTimeout(() => {
+      void agentApps()
+        .then((list) => {
+          if (list.some((a) => a.signedIn)) {
+            resetModelCache();
+            if (!win.isDestroyed()) win.webContents.send('models:changed');
+          }
+        })
+        .catch(() => undefined);
+    }, 4000);
     // Connectors the user switched on come up in the background; one that needs a new sign-in waits for a click.
     void ensureConnectors();
     // Bring in new chats from Claude Code, Codex and Antigravity in the background, then refresh the sidebar.
@@ -133,6 +146,7 @@ if (!app.requestSingleInstanceLock()) {
     stopTerminalOnQuit();
     void closeAll();
     void closeConnectors();
+    closeAgentApps();
   });
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();

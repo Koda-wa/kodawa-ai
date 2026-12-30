@@ -41,6 +41,10 @@ export function thinks(id: string): boolean {
 
 export const KODAVA_LOCAL_ID = 'kodava-local';
 
+/** Models of agent apps signed in with the user's own account: "agent:<app>:<model>". */
+export const AGENT_PREFIX = 'agent:';
+export const isAgentModel = (id: string | null | undefined): boolean => !!id && id.startsWith(AGENT_PREFIX);
+
 /** Shown first, in this order. */
 export const PINNED_IDS = ['global.openai.gpt-6.3-astra', 'global.anthropic.claude-opus-5-6', 'global.anthropic.claude-fable-5-2', KODAVA_LOCAL_ID];
 

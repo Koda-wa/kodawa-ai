@@ -152,6 +152,21 @@ export interface ChatLive {
   queued: string[];
 }
 
+/** An agent app the user signs in to with their own account (Antigravity, Gemini CLI, Codex). */
+export interface AgentAppStatus {
+  id: string;
+  name: string;
+  account: string;
+  site: string;
+  installed: boolean;
+  signedIn: boolean;
+  canSignIn: boolean;
+  /** What to install when it is not on this PC. */
+  missing: string;
+  models: Array<{ id: string; name: string }>;
+  error?: string;
+}
+
 export interface RetentionStatus {
   region: string;
   /** Account data-retention mode on bedrock-runtime, or null when it could not be read. */
@@ -549,6 +564,8 @@ export interface InvokeMap {
   'app:setZoom': [number, void];
   'app:updateState': [void, UpdateState];
   'app:installUpdate': [void, void];
+  'agents:list': [{ refresh?: boolean }, AgentAppStatus[]];
+  'agents:signIn': [string, void];
   'usage:summary': [number, UsageSummary];
   'chats:export': [void, { folder: string; count: number }];
   'memories:export': [void, { file: string }];
@@ -579,6 +596,7 @@ export interface KodawaApi {
   /** Fires when chats were added in the background (e.g. by the start-up import). */
   onChatsChanged(listener: () => void): () => void;
   onUpdate(listener: (state: UpdateState) => void): () => void;
+  onModelsChanged(listener: () => void): () => void;
   onPaneEvent(listener: (event: PaneEvent) => void): () => void;
   onTerminalEvent(listener: (event: TerminalEvent) => void): () => void;
   onConnectorsEvent(listener: (list: ConnectorState[]) => void): () => void;

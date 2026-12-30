@@ -386,6 +386,8 @@ export function App() {
   }, [loadChats, markActivity]);
 
   useEffect(() => window.kodawa.onChatsChanged(() => void loadChats()), [loadChats]);
+  // A background check found models of a signed-in agent app.
+  useEffect(() => window.kodawa.onModelsChanged(() => void loadModels()), [loadModels]);
 
   // Each chat has its own page in the AI browser: the panel shows the page of the chat on screen.
   useEffect(() => {
@@ -1005,9 +1007,8 @@ export function App() {
             setSettingsAt(undefined);
           }}
           onChanged={() => {
-            void loadStatus().then((s) => {
-              if (s.aws) void loadModels(true);
-            });
+            // Agent apps can add models without any AWS keys, so the list is read again either way.
+            void loadStatus().then(() => void loadModels(true));
             void loadChats();
           }}
         />

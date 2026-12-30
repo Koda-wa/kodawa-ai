@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { AppInfo, ApprovalGroup, AppSettings, ImportScan, Project, RetentionStatus, SecretsStatus, SkillInfo, VoiceStatus } from '@shared/ipc-types';
+import type { AgentAppStatus, AppInfo, ApprovalGroup, AppSettings, ImportScan, Project, RetentionStatus, SecretsStatus, SkillInfo, VoiceStatus } from '@shared/ipc-types';
 import { EFFORTS, MODES, type Effort, type PermissionMode } from '@shared/modes';
 import { mascotOn, setMascotOn } from '../Mascot';
 import { loadVoicePrefs, saveVoicePrefs, type VoicePrefs } from '../voice';
@@ -277,7 +277,67 @@ export function ModelsSection({ status, onChanged }: { status: SecretsStatus | n
           </span>
         </Row>
       </Group>
+      <AgentAppsGroup onChanged={onChanged} />
     </>
+  );
+}
+
+function agentDesc(a: AgentAppStatus): string {
+  if (!a.installed) return a.missing;
+  if (!a.signedIn) return a.error ?? `Installed. Sign in with your ${a.account}, then press Check again.`;
+  const names = a.models.map((m) => m.name);
+  const shown = names.slice(0, 4).join(', ') + (names.length > 4 ? ', …' : '');
+  return `Signed in with your ${a.account}. ${names.length} model${names.length === 1 ? '' : 's'}: ${shown}`;
+}
+
+/** Agent apps signed in with the user's own account. Kodawa AI starts them; they sign in and keep their own limits. */
+function AgentAppsGroup({ onChanged }: { onChanged: () => void }) {
+  const { busy, run } = useSettings();
+  const [apps, setApps] = useState<AgentAppStatus[] | null>(null);
+  useEffect(() => {
+    void window.kodawa.invoke('agents:list', {}).then(
+      (list) => {
+        setApps(list);
+        onChanged();
+      },
+      () => setApps([]),
+    );
+    // Once, when the section opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const check = () =>
+    void run(async () => {
+      setApps(await window.kodawa.invoke('agents:list', { refresh: true }));
+      onChanged();
+    });
+  return (
+    <Group
+      title="Agent apps"
+      desc="Use Antigravity, Gemini CLI or Codex with your own Google or ChatGPT account. The app signs you in and keeps its own limits; its models then show in the model menu at no Bedrock cost."
+      actions={
+        <button type="button" className="ghost small" disabled={busy} onClick={check}>
+          Check again
+        </button>
+      }
+    >
+      {!apps && <p className="muted small">Checking…</p>}
+      {apps?.map((a) => (
+        <Row key={a.id} label={a.name} desc={agentDesc(a)}>
+          <span className="row-inline">
+            <Dot state={a.signedIn ? 'on' : 'off'} />
+            {a.installed ? (
+              <button type="button" className="ghost small" disabled={busy} onClick={() => void run(async () => { await window.kodawa.invoke('agents:signIn', a.id); })}>
+                {a.signedIn ? 'Switch account' : 'Sign in'}
+              </button>
+            ) : (
+              <a className="ghost small" href={a.site} target="_blank" rel="noreferrer noopener">
+                Get it
+              </a>
+            )}
+          </span>
+        </Row>
+      ))}
+    </Group>
   );
 }
 

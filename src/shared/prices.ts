@@ -12,7 +12,8 @@ const BY_ID = new Map(Object.entries(table.byId ?? {}).map(([k, v]) => [k, { in:
 /** USD per 1M input/output tokens, 0 for local or imported chats, null when unknown. */
 export function priceFor(modelId: string | null): { in: number; out: number } | null {
   if (!modelId) return null;
-  if (modelId === KODAVA_LOCAL_ID || modelId.startsWith('imported:')) return { in: 0, out: 0 };
+  // The local model, imported chats and agent apps on the user's own account cost no Bedrock credits.
+  if (modelId === KODAVA_LOCAL_ID || modelId.startsWith('imported:') || modelId.startsWith('agent:')) return { in: 0, out: 0 };
   return BY_ID.get(modelId) ?? PRICES.get(norm(prettyLabel(modelId))) ?? null;
 }
 

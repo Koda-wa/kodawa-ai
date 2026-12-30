@@ -1,6 +1,6 @@
 import { explainBedrockError, projectFor, reviewProjectFor } from './bedrock/retention';
 import type { ChatEvent, ChatLive, FilePart, MessagePart, SendInput, ToolPart } from '@shared/ipc-types';
-import { KODAVA_LOCAL_ID } from '@shared/models';
+import { isAgentModel, KODAVA_LOCAL_ID } from '@shared/models';
 import { maskForModel, maskSecrets } from '@shared/mask';
 import { splitSpoken } from '@shared/speech';
 import { addMessage, chatParent, chatProject, chatTitle, createChat, getSetting, listMessages, setChatPrefs, touchChat } from './store/db';
@@ -12,6 +12,7 @@ import type { ToolImage } from './tools/types';
 import { refreshProjectRules } from './importers/rules';
 import { systemPrompt } from './persona';
 import { newUsage, runAgent, type LateMessage, type ToolEvent, type Usage } from './agent/loop';
+import { runAgentApp } from './providers/agents';
 import { callCost, spendLimitFrom } from './agent/budget';
 import { kodavaSend } from './providers/kodava';
 import { toolsFor } from './tools/setup';
@@ -241,7 +242,8 @@ export function sendMessage(input: SendInput, emit: (e: ChatEvent) => void): { c
         const offered = await toolsFor(input.toolsets, input.mode);
         const tools = offered.tools.filter((t) => !(parentId && t.name === 'plan_update'));
         const base = systemPrompt(true, project, input.voiceReply, { mode: input.mode, ultracode: !!input.toolsets?.ultracode, plan: !parentId });
-        await runAgent({
+        // Agent apps (Antigravity and others, on the user's own account) run the answer with their own tools.
+        await (isAgentModel(input.modelId) ? runAgentApp : runAgent)({
           ...(local ? { send: async (i: Parameters<typeof kodavaSend>[0], s: AbortSignal) => kodavaSend(i, s), textTools: true } : {}),
           modelId: input.modelId,
           system: parentId ? base + sideChatContext(parentId) : base,

@@ -3,6 +3,7 @@ import { buildCatalog, modelKey, prettyLabel, providerOf, toModalities, type Ext
 import { loadAws } from '../store/secrets';
 import { controlClient } from './clients';
 import { kodavaStatus } from '../providers/kodava';
+import { agentModels } from '../providers/agents';
 
 let cached: { at: number; models: ModelInfo[]; ttl: number } | null = null;
 const TTL_MS = 10 * 60 * 1000;
@@ -100,7 +101,11 @@ async function fetchModels(): Promise<ModelInfo[]> {
       }
     }),
   );
-  const models = buildCatalog(homeIds, await kodavaStatus(), extraLists.flat(), homeModalities).map((m) => (m.region === home ? { ...m, region: undefined, note: undefined } : m));
+  const models = [
+    ...buildCatalog(homeIds, await kodavaStatus(), extraLists.flat(), homeModalities).map((m) => (m.region === home ? { ...m, region: undefined, note: undefined } : m)),
+    // Agent apps the user signed in to with their own account, from the last check in Settings.
+    ...agentModels(),
+  ];
   if (gen === generation) {
     for (const m of models) if (m.region) lastRegion.set(m.id, m.region);
     cached = { at: Date.now(), models, ttl: partial ? PARTIAL_TTL_MS : TTL_MS };
