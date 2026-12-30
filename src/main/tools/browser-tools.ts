@@ -128,17 +128,34 @@ function ok(text: string): ToolResult {
   return { text };
 }
 
+/** The tabs as the model reads them: number, title, address, and which one is in front. */
+export function tabList(tabs: Array<{ title: string; url: string; active: boolean }>): string {
+  if (!tabs.length) return 'No tabs are open. Open a page with browser_open.';
+  return ['Tabs:', ...tabs.map((t, n) => `${n + 1}. ${t.title || 'Untitled'} - ${t.url || 'empty'}${t.active ? ' (in front)' : ''}`)].join('\n');
+}
+
 export function browserTools(browser: AiBrowser): Tool[] {
   return [
     {
       name: 'browser_open',
       title: 'Open a page',
-      description: 'Open a URL in the AI browser panel (the app\'s own browser, separate from the user\'s browser). Returns a snapshot of the page.',
-      inputSchema: { type: 'object', properties: { url: { type: 'string', description: 'Full URL, e.g. https://kodawa.dev' } }, required: ['url'], additionalProperties: false },
-      summarize: (i) => `Opened ${String(i.url)}`,
+      description:
+        'Open a URL in the AI browser panel (the app\'s own browser, separate from the user\'s browser). Returns a snapshot of the page. ' +
+        'Set new_tab to keep the current page open and load this one in a new tab; browser_tabs lists, switches and closes tabs.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          url: { type: 'string', description: 'Full URL, e.g. https://kodawa.dev' },
+          new_tab: { type: 'boolean', description: 'Open in a new tab instead of the current one.' },
+        },
+        required: ['url'],
+        additionalProperties: false,
+      },
+      summarize: (i) => `${i.new_tab ? 'Opened in a new tab' : 'Opened'} ${String(i.url)}`,
       run: (i, ctx) =>
         exclusive(pageKey(ctx), async () => {
           const key = pageKey(ctx);
+          if (i.new_tab === true) await browser.newTab(key);
           const wc = browser.page(key);
           try {
             await limit(browser.open(key, String(i.url)), ctx.signal, 'Loading the page');
@@ -149,6 +166,36 @@ export function browserTools(browser: AiBrowser): Tool[] {
           }
           await settle(wc, 1200, ctx.signal);
           return ok(await snapshot(wc, ctx.signal));
+        }),
+    },
+    {
+      name: 'browser_tabs',
+      title: 'Browser tabs',
+      description:
+        'List the tabs of your browser, bring one to the front, or close one. Tabs are numbered from 1 in the list; ' +
+        'the other browser tools work on the tab in front. Open a new tab with browser_open and new_tab.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: ['list', 'switch', 'close'], description: 'list (default), switch to a tab, or close a tab.' },
+          tab: { type: 'number', description: 'Tab number from the list, for switch and close.' },
+        },
+        additionalProperties: false,
+      },
+      summarize: (i) => (i.action === 'switch' ? `Switched to tab ${String(i.tab)}` : i.action === 'close' ? `Closed tab ${String(i.tab)}` : 'Listed the tabs'),
+      run: (i, ctx) =>
+        exclusive(pageKey(ctx), async () => {
+          const key = pageKey(ctx);
+          const before = browser.tabs(key);
+          const action = String(i.action ?? 'list');
+          if (action !== 'list') {
+            const n = Number(i.tab);
+            const tab = Number.isInteger(n) ? before[n - 1] : undefined;
+            if (!tab) return { text: `There is no tab ${String(i.tab)}. ${tabList(before)}`, isError: true };
+            if (action === 'switch') browser.switchTab(key, tab.id);
+            else browser.closeTab(key, tab.id);
+          }
+          return { text: tabList(browser.tabs(key)) };
         }),
     },
     {

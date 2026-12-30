@@ -248,6 +248,15 @@ export function registerIpc(browser: AiBrowser): void {
   handle('browser:setBounds', (rect) => browser.setBounds(rect));
   handle('browser:navigate', (url) => browser.openShown(url));
   handle('browser:focus', (chatId) => browser.focus(chatId ? String(chatId) : null));
+  handle('browser:newTab', async (url) => {
+    await browser.newTabShown(url ? String(url) : undefined);
+  });
+  handle('browser:switchTab', (id) => {
+    browser.switchTabShown(String(id));
+  });
+  handle('browser:closeTab', (id) => {
+    browser.closeTabShown(String(id));
+  });
   handle('browser:back', () => browser.back());
   handle('browser:forward', () => browser.forward());
   handle('browser:reload', () => browser.reload());

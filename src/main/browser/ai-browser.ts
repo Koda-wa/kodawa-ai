@@ -19,24 +19,36 @@ export function scaleBounds(b: Rectangle, zoom: number): Rectangle {
 /** The page of a window that has no chat open yet; it moves to the chat once the chat gets its id. */
 export const DRAFT = 'draft';
 const PARTITION = 'persist:ai-browser';
-/** Pages kept at once; past this, the page used longest ago that is not on screen is closed. */
+/** Chats (and helper agents) with a browser at once; past this, the one used longest ago that is not on screen is closed. */
 const MAX_PAGES = 8;
-/** A page nobody has used for this long, and that is not on screen, is closed. */
+/** Tabs one chat keeps open; opening one more closes its tab used longest ago. */
+export const MAX_TABS = 8;
+/** A chat's browser nobody has used for this long, and that is not on screen, is closed. */
 const IDLE_MS = 20 * 60_000;
 /** The size a page lays out at before the panel has been shown once. */
 const DEFAULT_BOUNDS: Rectangle = { x: 0, y: 0, width: 1024, height: 768 };
 
-interface Page {
+interface Tab {
+  id: string;
   view: WebContentsView;
   used: number;
 }
 
+/** One chat's browser: its tabs, and the one in front. */
+interface Page {
+  tabs: Tab[];
+  active: string;
+  used: number;
+}
+
+let nextTab = 0;
+
 /**
- * The AI's own browser, shown in the app's right panel. Every chat, and every helper agent, gets a page of its own,
- * so chats that run at the same time never steer each other's page. The panel shows the page of the chat that is
- * open; the others keep working hidden. Pages stay attached to the window while hidden, because a page that was never
- * in a window cannot be captured. All pages share one session partition, which never shares cookies or logins with
- * the user's Zen browser.
+ * The AI's own browser, shown in the app's right panel. Every chat, and every helper agent, gets a browser of its own
+ * with tabs, so chats that run at the same time never steer each other's pages. The panel shows the front tab of the
+ * chat that is open; everything else keeps working hidden. Tabs stay attached to the window while hidden, because a
+ * page that was never in a window cannot be captured. All tabs share one session partition, which never shares
+ * cookies or logins with the user's Zen browser.
  */
 export class AiBrowser {
   private readonly pages = new Map<string, Page>();
@@ -62,7 +74,7 @@ export class AiBrowser {
     win.on('closed', () => clearInterval(sweep));
   }
 
-  private create(key: string): Page {
+  private makeTab(): Tab {
     const view = new WebContentsView({
       webPreferences: {
         partition: PARTITION,
@@ -76,10 +88,15 @@ export class AiBrowser {
       },
     });
     view.setBackgroundColor('#ffffff');
+    const tab: Tab = { id: `t${++nextTab}`, view, used: Date.now() };
     const wc = view.webContents;
-    // Pop-ups open in the same page instead of new windows.
+    // Pop-ups and links that ask for a new window open in a new tab of the same chat, in front.
     wc.setWindowOpenHandler(({ url }) => {
-      if (/^https?:\/\//.test(url)) void wc.loadURL(url);
+      if (/^https?:\/\//.test(url)) {
+        const owner = this.ownerOf(view);
+        if (owner) void this.newTab(owner, url).catch(() => undefined);
+        else void wc.loadURL(url);
+      }
       return { action: 'deny' };
     });
     // Only web pages: no file://, no app protocols such as ms-officecmd: or vscode://.
@@ -89,9 +106,9 @@ export class AiBrowser {
     wc.on('will-navigate', (e) => webOnly(e, e.url));
     wc.on('will-frame-navigate', (e) => webOnly(e, e.url));
     wc.on('will-redirect', (e) => webOnly(e, e.url));
-    // Only the page on screen drives the panel's address bar.
+    // Tabs of the chat on screen drive the panel's tab strip and address bar.
     const emit = () => {
-      if (this.keyOf(view) === this.shown) this.emitState();
+      if (this.ownerOf(view) === this.shown) this.emitState();
     };
     wc.on('did-navigate', emit);
     wc.on('did-navigate-in-page', emit);
@@ -100,37 +117,111 @@ export class AiBrowser {
     wc.on('did-stop-loading', emit);
     this.win.contentView.addChildView(view);
     view.setBounds(this.nativeBounds());
-    view.setVisible(this.drawn(key));
-    const page: Page = { view, used: Date.now() };
-    this.pages.set(key, page);
-    this.trim();
-    return page;
+    view.setVisible(false);
+    return tab;
   }
 
-  private keyOf(view: WebContentsView): string | null {
-    for (const [key, p] of this.pages) if (p.view === view) return key;
+  private ownerOf(view: WebContentsView): string | null {
+    for (const [key, p] of this.pages) if (p.tabs.some((t) => t.view === view)) return key;
     return null;
   }
 
-  /** The page of a chat or helper agent, made on first use. */
-  page(key: string): WebContents {
-    const p = this.pages.get(key) ?? this.create(key);
-    p.used = Date.now();
-    return p.view.webContents;
+  private front(p: Page | undefined): Tab | undefined {
+    return p?.tabs.find((t) => t.id === p.active) ?? p?.tabs[0];
   }
 
-  /** The page of a chat or helper, if it has one, without making one. */
+  private pageOf(key: string): Page {
+    let p = this.pages.get(key);
+    if (!p) {
+      const tab = this.makeTab();
+      p = { tabs: [tab], active: tab.id, used: Date.now() };
+      this.pages.set(key, p);
+      this.trim();
+      this.layout();
+    }
+    return p;
+  }
+
+  /** The front tab of a chat or helper agent, made on first use. */
+  page(key: string): WebContents {
+    const p = this.pageOf(key);
+    const tab = this.front(p)!;
+    p.used = tab.used = Date.now();
+    return tab.view.webContents;
+  }
+
+  /** The front tab of a chat or helper, if it has one, without making one. */
   existing(key: string): WebContents | null {
-    return this.pages.get(key)?.view.webContents ?? null;
+    return this.front(this.pages.get(key))?.view.webContents ?? null;
   }
 
   isShown(key: string): boolean {
     return key === this.shown;
   }
 
+  /** A chat's tabs, in order, with the front one marked. */
+  tabs(key: string): Array<{ id: string; title: string; url: string; active: boolean; loading: boolean }> {
+    const p = this.pages.get(key);
+    if (!p) return [];
+    return p.tabs.map((t) => ({
+      id: t.id,
+      title: t.view.webContents.getTitle(),
+      url: t.view.webContents.getURL(),
+      active: t.id === this.front(p)?.id,
+      loading: t.view.webContents.isLoading(),
+    }));
+  }
+
+  /** Opens a new tab in front, with an address or empty; a chat at its limit closes its tab used longest ago. */
+  async newTab(key: string, url?: string): Promise<WebContents> {
+    const p = this.pageOf(key);
+    const fresh = p.tabs.length === 1 && !p.tabs[0]!.view.webContents.getURL();
+    // A chat's first tab that never loaded anything is used instead of opening a second, empty one.
+    const tab = fresh ? p.tabs[0]! : this.makeTab();
+    if (!fresh) p.tabs.push(tab);
+    p.active = tab.id;
+    p.used = tab.used = Date.now();
+    while (p.tabs.length > MAX_TABS) {
+      const oldest = p.tabs.filter((t) => t.id !== p.active).sort((a, b) => a.used - b.used)[0];
+      if (!oldest) break;
+      this.closeTab(key, oldest.id);
+    }
+    this.layout();
+    this.reveal(key);
+    this.emitState();
+    if (url) await this.load(tab.view.webContents, url);
+    return tab.view.webContents;
+  }
+
+  /** Brings a tab to the front. */
+  switchTab(key: string, tabId: string): boolean {
+    const p = this.pages.get(key);
+    const tab = p?.tabs.find((t) => t.id === tabId);
+    if (!p || !tab) return false;
+    p.active = tab.id;
+    p.used = tab.used = Date.now();
+    this.layout();
+    this.emitState();
+    return true;
+  }
+
+  /** Closes a tab; the tab next to it comes to the front. Closing the last tab closes the chat's browser. */
+  closeTab(key: string, tabId: string): boolean {
+    const p = this.pages.get(key);
+    const at = p?.tabs.findIndex((t) => t.id === tabId) ?? -1;
+    if (!p || at < 0) return false;
+    const [tab] = p.tabs.splice(at, 1);
+    this.dispose(tab!);
+    if (!p.tabs.length) this.pages.delete(key);
+    else if (p.active === tabId) p.active = (p.tabs[at] ?? p.tabs[at - 1])!.id;
+    this.layout();
+    this.emitState();
+    return true;
+  }
+
   /**
-   * The window now shows this chat (null: a new chat without an id yet), so its page goes in the panel. A new chat
-   * takes over the page opened before it had an id.
+   * The window now shows this chat (null: a new chat without an id yet), so its tabs go in the panel. A new chat
+   * takes over the tabs opened before it had an id.
    */
   focus(chatId: string | null): void {
     const key = chatId ?? DRAFT;
@@ -146,36 +237,43 @@ export class AiBrowser {
     this.emitState();
   }
 
-  /** Puts every page at the panel's place; only the open chat's page is drawn, on top. */
+  /** Puts every tab at the panel's place; only the open chat's front tab is drawn, on top. */
   private layout(): void {
     const bounds = this.nativeBounds();
     for (const [key, p] of this.pages) {
-      if (!this.win.contentView.children.includes(p.view)) this.win.contentView.addChildView(p.view);
-      p.view.setBounds(bounds);
-      p.view.setVisible(this.drawn(key));
+      const front = this.front(p);
+      for (const t of p.tabs) {
+        if (!this.win.contentView.children.includes(t.view)) this.win.contentView.addChildView(t.view);
+        t.view.setBounds(bounds);
+        t.view.setVisible(this.drawn(key) && t === front);
+      }
     }
-    const top = this.pages.get(this.shown);
+    const top = this.front(this.pages.get(this.shown));
     // Adding a view that is already there moves it to the top.
     if (top && this.drawn(this.shown)) this.win.contentView.addChildView(top.view);
   }
 
   /**
-   * Only the open chat's page is drawn, and only while the panel is on screen with nothing over it. A native view always
-   * sits above the app's own content, so a page drawn anywhere else would cover the chat.
+   * Only the open chat's front tab is drawn, and only while the panel is on screen with nothing over it. A native view
+   * always sits above the app's own content, so a page drawn anywhere else would cover the chat.
    */
   private drawn(key: string): boolean {
     return this.visible && this.onScreen && key === this.shown;
+  }
+
+  private dispose(tab: Tab): void {
+    if (this.win.contentView.children.includes(tab.view)) this.win.contentView.removeChildView(tab.view);
+    if (!tab.view.webContents.isDestroyed()) tab.view.webContents.close();
   }
 
   private close(key: string): void {
     const p = this.pages.get(key);
     if (!p) return;
     this.pages.delete(key);
-    if (this.win.contentView.children.includes(p.view)) this.win.contentView.removeChildView(p.view);
-    if (!p.view.webContents.isDestroyed()) p.view.webContents.close();
+    for (const t of p.tabs) this.dispose(t);
   }
 
-  /** Keeps at most MAX_PAGES pages: the page used longest ago that is not on screen goes first. */
+  /** Keeps at most MAX_PAGES chats' browsers: the one used longest ago that is not on screen goes first. */
   private trim(): void {
     while (this.pages.size > MAX_PAGES) {
       const oldest = [...this.pages.entries()].filter(([key]) => key !== this.shown).sort((a, b) => a[1].used - b[1].used)[0];
@@ -190,15 +288,17 @@ export class AiBrowser {
   }
 
   getState(): BrowserState {
-    const wc = this.pages.get(this.shown)?.view.webContents;
+    const wc = this.front(this.pages.get(this.shown))?.view.webContents;
+    const url = wc?.getURL() ?? '';
     return {
       visible: this.visible,
       reveal: this.revealCount,
-      url: wc?.getURL() ?? '',
+      url: url === 'about:blank' ? '' : url,
       title: wc?.getTitle() ?? '',
       loading: wc?.isLoading() ?? false,
       canGoBack: wc?.navigationHistory.canGoBack() ?? false,
       canGoForward: wc?.navigationHistory.canGoForward() ?? false,
+      tabs: this.tabs(this.shown).map((t) => ({ ...t, url: t.url === 'about:blank' ? '' : t.url })),
     };
   }
 
@@ -258,18 +358,40 @@ export class AiBrowser {
     return true;
   }
 
-  /** Opens an address in a chat's page. */
-  async open(key: string, url: string): Promise<void> {
+  /** Loads an address; a newer navigation that replaces it (the user typing another address) is not an error. */
+  private async load(wc: WebContents, url: string): Promise<void> {
     const target = normalizeAddress(url);
     if (!/^https?:\/\//i.test(target)) throw new Error('Only http and https pages can be opened.');
-    const wc = this.page(key);
-    this.reveal(key);
-    await wc.loadURL(target);
+    try {
+      await wc.loadURL(target);
+    } catch (e) {
+      if (/ERR_ABORTED|\(-3\)/.test((e as Error).message)) return;
+      throw e;
+    }
   }
 
-  /** The panel's own buttons work on the page on screen. */
+  /** Opens an address in a chat's front tab. */
+  async open(key: string, url: string): Promise<void> {
+    const wc = this.page(key);
+    this.reveal(key);
+    await this.load(wc, url);
+  }
+
+  /** The panel's own controls work on the front tab of the chat on screen. */
   openShown(url: string): Promise<void> {
     return this.open(this.shown, url);
+  }
+
+  newTabShown(url?: string): Promise<unknown> {
+    return this.newTab(this.shown, url);
+  }
+
+  switchTabShown(tabId: string): boolean {
+    return this.switchTab(this.shown, tabId);
+  }
+
+  closeTabShown(tabId: string): boolean {
+    return this.closeTab(this.shown, tabId);
   }
 
   back(): void {

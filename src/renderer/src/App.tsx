@@ -39,7 +39,7 @@ const TOOLSETS_KEY = 'kodawa.toolsets';
 const MODE_KEY = 'kodawa.mode';
 const EFFORT_KEY = 'kodawa.effort';
 const PANEL_KEY = 'kodawa.panel';
-const NO_BROWSER: BrowserState = { visible: false, reveal: 0, url: '', title: '', loading: false, canGoBack: false, canGoForward: false };
+const NO_BROWSER: BrowserState = { visible: false, reveal: 0, url: '', title: '', loading: false, canGoBack: false, canGoForward: false, tabs: [] };
 
 interface PanelState {
   /** Open panes in tab order. The Browser tab also needs the AI browser to be visible. */

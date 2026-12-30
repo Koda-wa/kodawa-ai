@@ -103,6 +103,16 @@ export interface BrowserState {
   loading: boolean;
   canGoBack: boolean;
   canGoForward: boolean;
+  /** Tabs of the chat on screen, in order. */
+  tabs: BrowserTab[];
+}
+
+export interface BrowserTab {
+  id: string;
+  title: string;
+  url: string;
+  active: boolean;
+  loading: boolean;
 }
 
 export interface Rect {
@@ -563,6 +573,9 @@ export interface InvokeMap {
   /** Size of the whole window's contents, 1 = 100%. */
   'app:setZoom': [number, void];
   'app:updateState': [void, UpdateState];
+  'browser:newTab': [string | undefined, void];
+  'browser:switchTab': [string, void];
+  'browser:closeTab': [string, void];
   'app:installUpdate': [void, void];
   'agents:list': [{ refresh?: boolean }, AgentAppStatus[]];
   'agents:signIn': [string, void];
