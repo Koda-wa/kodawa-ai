@@ -1,0 +1,444 @@
+{
+  "region": "ap-south-2",
+  "scope": "global inference profiles, standard tier",
+  "unit": "USD per 1M tokens",
+  "source": "AWS Price List API (AmazonBedrock, AmazonBedrockFoundationModels)",
+  "fetched": "2026-12-22",
+  "prices": {
+    "claude fable 5": {
+      "in": 10.0,
+      "out": 50.0
+    },
+    "claude fable 5.1": {
+      "in": 10.0,
+      "out": 50.0
+    },
+    "claude fable 5.2": {
+      "in": 8.0,
+      "out": 40.0
+    },
+    "claude haiku 4.5": {
+      "in": 1.0,
+      "out": 5.0
+    },
+    "claude haiku 5.5": {
+      "in": 0.1,
+      "out": 0.5
+    },
+    "claude mythos 5.1": {
+      "out": 50.0,
+      "in": 10.0
+    },
+    "claude mythos 5.2": {
+      "in": 8.0,
+      "out": 40.0
+    },
+    "claude opus 4.5": {
+      "in": 5.0,
+      "out": 25.0
+    },
+    "claude opus 4.6": {
+      "in": 5.0,
+      "out": 25.0
+    },
+    "claude opus 4.7": {
+      "in": 5.0,
+      "out": 25.0
+    },
+    "claude opus 4.8": {
+      "out": 25.0,
+      "in": 5.0
+    },
+    "claude opus 5": {
+      "out": 25.0,
+      "in": 5.0
+    },
+    "claude opus 5.5": {
+      "out": 20.0,
+      "in": 4.0
+    },
+    "claude opus 5.6": {
+      "in": 4.0,
+      "out": 20.0
+    },
+    "claude sonnet 4.5": {
+      "in": 3.0,
+      "out": 15.0
+    },
+    "claude sonnet 4.6": {
+      "in": 3.0,
+      "out": 15.0
+    },
+    "claude sonnet 5": {
+      "out": 10.0,
+      "in": 2.0
+    },
+    "claude sonnet 5.5": {
+      "out": 10.0,
+      "in": 2.0
+    },
+    "claude sonnet 5.6": {
+      "in": 2.0,
+      "out": 10.0
+    },
+    "daybreak blue: gpt-6 luna": {
+      "in": 0.1,
+      "out": 0.5
+    },
+    "daybreak blue: gpt-6 sol": {
+      "out": 10.0,
+      "in": 2.0
+    },
+    "daybreak red: gpt-6 cyber": {
+      "out": 100.0,
+      "in": 20.0
+    },
+    "ergo 1.0": {
+      "out": 3.0,
+      "in": 1.0
+    },
+    "gpt-5.6 luna": {
+      "out": 1.2,
+      "in": 0.2
+    },
+    "gpt-5.6 sol": {
+      "in": 5.0,
+      "out": 30.0
+    },
+    "gpt-5.6 terra": {
+      "out": 12.0,
+      "in": 2.0
+    },
+    "gpt-6 luna": {
+      "in": 0.1,
+      "out": 0.5
+    },
+    "gpt-6 sol": {
+      "in": 2.0,
+      "out": 10.0
+    },
+    "gpt-6.1 sol": {
+      "out": 10.0,
+      "in": 2.0
+    },
+    "gpt-6.1 terra": {
+      "out": 5.0,
+      "in": 1.0
+    },
+    "gpt-6.2 astra": {
+      "in": 8.0,
+      "out": 40.0
+    },
+    "gpt-6.2 sol": {
+      "out": 10.0,
+      "in": 2.0
+    },
+    "gpt-6.3 astra": {
+      "in": 8.0,
+      "out": 40.0
+    },
+    "gpt-daybreak-5.6-sol": {
+      "in": 5.0,
+      "out": 30.0
+    },
+    "gpt-daybreak-red-5.6-sol": {
+      "out": 75.0,
+      "in": 12.5
+    },
+    "grok 4.7": {
+      "out": 6.0,
+      "in": 2.0
+    },
+    "grok-4.6": {
+      "out": 6.0,
+      "in": 2.0
+    },
+    "kimi k3": {
+      "out": 15.0,
+      "in": 3.0
+    }
+  },
+  "byId": {
+    "amazon.nova-lite-v1:0": {
+      "in": 0.06,
+      "out": 0.24,
+      "region": "us-east-1"
+    },
+    "amazon.nova-micro-v1:0": {
+      "in": 0.035,
+      "out": 0.14,
+      "region": "us-east-1"
+    },
+    "amazon.nova-pro-v1:0": {
+      "in": 0.8,
+      "out": 3.2,
+      "region": "us-east-1"
+    },
+    "apac.amazon.nova-lite-v1:0": {
+      "in": 0.071,
+      "out": 0.284,
+      "region": "ap-south-1"
+    },
+    "apac.amazon.nova-micro-v1:0": {
+      "in": 0.041,
+      "out": 0.164,
+      "region": "ap-south-1"
+    },
+    "apac.amazon.nova-pro-v1:0": {
+      "in": 0.94,
+      "out": 3.76,
+      "region": "ap-south-1"
+    },
+    "deepseek.v3-v1:0": {
+      "in": 0.6824,
+      "out": 1.9767,
+      "region": "ap-south-1"
+    },
+    "deepseek.v3.2": {
+      "in": 0.74,
+      "out": 2.22,
+      "region": "ap-south-1"
+    },
+    "google.gemma-3-12b-it": {
+      "in": 0.11,
+      "out": 0.34,
+      "region": "ap-south-1"
+    },
+    "google.gemma-3-27b-it": {
+      "in": 0.27,
+      "out": 0.45,
+      "region": "ap-south-1"
+    },
+    "google.gemma-3-4b-it": {
+      "in": 0.05,
+      "out": 0.09,
+      "region": "ap-south-1"
+    },
+    "minimax.minimax-m2": {
+      "in": 0.35,
+      "out": 1.41,
+      "region": "ap-south-1"
+    },
+    "minimax.minimax-m2.1": {
+      "in": 0.36,
+      "out": 1.44,
+      "region": "ap-south-1"
+    },
+    "minimax.minimax-m2.5": {
+      "in": 0.36,
+      "out": 1.44,
+      "region": "ap-south-1"
+    },
+    "mistral.devstral-2-123b": {
+      "in": 0.48,
+      "out": 2.4,
+      "region": "ap-south-1"
+    },
+    "mistral.magistral-small-2509": {
+      "in": 0.59,
+      "out": 1.76,
+      "region": "ap-south-1"
+    },
+    "mistral.ministral-3-14b-instruct": {
+      "in": 0.24,
+      "out": 0.24,
+      "region": "ap-south-1"
+    },
+    "mistral.ministral-3-3b-instruct": {
+      "in": 0.12,
+      "out": 0.12,
+      "region": "ap-south-1"
+    },
+    "mistral.ministral-3-8b-instruct": {
+      "in": 0.18,
+      "out": 0.18,
+      "region": "ap-south-1"
+    },
+    "mistral.mistral-large-3-675b-instruct": {
+      "in": 0.59,
+      "out": 1.76,
+      "region": "ap-south-1"
+    },
+    "mistral.voxtral-mini-3b-2507": {
+      "in": 0.05,
+      "out": 0.05,
+      "region": "ap-south-1"
+    },
+    "mistral.voxtral-small-24b-2507": {
+      "in": 0.12,
+      "out": 0.35,
+      "region": "ap-south-1"
+    },
+    "moonshot.kimi-k2-thinking": {
+      "in": 0.71,
+      "out": 2.94,
+      "region": "ap-south-1"
+    },
+    "moonshotai.kimi-k2.5": {
+      "in": 0.72,
+      "out": 3.6,
+      "region": "ap-south-1"
+    },
+    "nvidia.nemotron-nano-3-30b": {
+      "in": 0.07,
+      "out": 0.28,
+      "region": "ap-south-1"
+    },
+    "nvidia.nemotron-super-3-120b": {
+      "in": 0.18,
+      "out": 0.78,
+      "region": "ap-south-1"
+    },
+    "openai.gpt-oss-120b-1:0": {
+      "in": 0.18,
+      "out": 0.71,
+      "region": "ap-south-1"
+    },
+    "openai.gpt-oss-20b-1:0": {
+      "in": 0.08,
+      "out": 0.35,
+      "region": "ap-south-1"
+    },
+    "openai.gpt-oss-safeguard-120b": {
+      "in": 0.18,
+      "out": 0.71,
+      "region": "ap-south-1"
+    },
+    "openai.gpt-oss-safeguard-20b": {
+      "in": 0.08,
+      "out": 0.24,
+      "region": "ap-south-1"
+    },
+    "qwen.qwen3-235b-a22b-2507-v1:0": {
+      "in": 0.26,
+      "out": 1.04,
+      "region": "ap-south-1"
+    },
+    "qwen.qwen3-32b-v1:0": {
+      "in": 0.18,
+      "out": 0.71,
+      "region": "ap-south-1"
+    },
+    "qwen.qwen3-coder-30b-a3b-v1:0": {
+      "in": 0.18,
+      "out": 0.71,
+      "region": "ap-south-1"
+    },
+    "qwen.qwen3-coder-480b-a35b-v1:0": {
+      "in": 0.53,
+      "out": 2.12,
+      "region": "ap-south-1"
+    },
+    "qwen.qwen3-coder-next": {
+      "in": 0.5,
+      "out": 1.2,
+      "region": "us-east-1"
+    },
+    "qwen.qwen3-next-80b-a3b": {
+      "in": 0.18,
+      "out": 1.41,
+      "region": "ap-south-1"
+    },
+    "qwen.qwen3-vl-235b-a22b": {
+      "in": 0.62,
+      "out": 3.13,
+      "region": "ap-south-1"
+    },
+    "us.amazon.ergo-1.0": {
+      "in": 1.1,
+      "out": 3.3,
+      "region": "us-east-1"
+    },
+    "us.amazon.nova-lite-v1:0": {
+      "in": 0.06,
+      "out": 0.24,
+      "region": "us-east-1"
+    },
+    "us.amazon.nova-micro-v1:0": {
+      "in": 0.035,
+      "out": 0.14,
+      "region": "us-east-1"
+    },
+    "us.amazon.nova-pro-v1:0": {
+      "in": 0.8,
+      "out": 3.2,
+      "region": "us-east-1"
+    },
+    "us.deepseek.r1-v1:0": {
+      "in": 1.35,
+      "out": 5.4,
+      "region": "us-east-1"
+    },
+    "us.meta.llama3-1-70b-instruct-v1:0": {
+      "in": 0.72,
+      "out": 0.72,
+      "region": "us-east-1"
+    },
+    "us.meta.llama3-1-8b-instruct-v1:0": {
+      "in": 0.22,
+      "out": 0.22,
+      "region": "us-east-1"
+    },
+    "us.meta.llama3-3-70b-instruct-v1:0": {
+      "in": 0.72,
+      "out": 0.72,
+      "region": "us-east-1"
+    },
+    "us.meta.llama4-maverick-17b-instruct-v1:0": {
+      "in": 0.24,
+      "out": 0.97,
+      "region": "us-east-1"
+    },
+    "us.meta.llama4-scout-17b-instruct-v1:0": {
+      "in": 0.17,
+      "out": 0.66,
+      "region": "us-east-1"
+    },
+    "us.mistral.pixtral-large-2502-v1:0": {
+      "in": 2.0,
+      "out": 6.0,
+      "region": "us-east-1"
+    },
+    "us.moonshotai.kimi-k3": {
+      "in": 3.3,
+      "out": 16.5,
+      "region": "us-east-1"
+    },
+    "us.writer.palmyra-x4-v1:0": {
+      "in": 2.5,
+      "out": 10.0,
+      "region": "us-east-1"
+    },
+    "us.writer.palmyra-x5-v1:0": {
+      "in": 0.6,
+      "out": 6.0,
+      "region": "us-east-1"
+    },
+    "us.xai.grok-4.7": {
+      "in": 2.2,
+      "out": 6.6,
+      "region": "us-east-1"
+    },
+    "writer.palmyra-vision-7b": {
+      "in": 0.15,
+      "out": 0.6,
+      "region": "us-east-1"
+    },
+    "zai.glm-4.7": {
+      "in": 0.72,
+      "out": 2.64,
+      "region": "ap-south-1"
+    },
+    "zai.glm-4.7-flash": {
+      "in": 0.08,
+      "out": 0.48,
+      "region": "ap-south-1"
+    },
+    "zai.glm-5": {
+      "in": 1.2,
+      "out": 3.84,
+      "region": "ap-south-1"
+    }
+  },
+  "byIdScope": "on-demand and cross-region models in ap-south-1 and us-east-1, standard tier"
+}
