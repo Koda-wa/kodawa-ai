@@ -459,6 +459,13 @@ export type ChatEvent =
   | { chatId: string; type: 'progress'; startedAt: number; input: number; cached: number; output: number; usd: number }
   | { chatId: string; type: 'error'; message: string };
 
+/** The app's own update: a new version found, downloading, or ready to install on restart. */
+export interface UpdateState {
+  status: 'idle' | 'checking' | 'downloading' | 'ready';
+  version?: string;
+  percent?: number;
+}
+
 /** Request/response channels: name -> [argument, result]. */
 export interface InvokeMap {
   'models:list': [{ refresh?: boolean }, ModelInfo[]];
@@ -540,6 +547,8 @@ export interface InvokeMap {
   'app:setLoginItem': [boolean, { available: boolean; on: boolean }];
   /** Size of the whole window's contents, 1 = 100%. */
   'app:setZoom': [number, void];
+  'app:updateState': [void, UpdateState];
+  'app:installUpdate': [void, void];
   'usage:summary': [number, UsageSummary];
   'chats:export': [void, { folder: string; count: number }];
   'memories:export': [void, { file: string }];
@@ -569,6 +578,7 @@ export interface KodawaApi {
   onVoiceEvent(listener: (event: VoiceEvent) => void): () => void;
   /** Fires when chats were added in the background (e.g. by the start-up import). */
   onChatsChanged(listener: () => void): () => void;
+  onUpdate(listener: (state: UpdateState) => void): () => void;
   onPaneEvent(listener: (event: PaneEvent) => void): () => void;
   onTerminalEvent(listener: (event: TerminalEvent) => void): () => void;
   onConnectorsEvent(listener: (list: ConnectorState[]) => void): () => void;

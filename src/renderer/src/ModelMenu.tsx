@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Modality, ModelInfo } from '@shared/models';
+import { prettyLabel, type Modality, type ModelInfo } from '@shared/models';
 import { supportsEffort } from '@shared/modes';
 import { formatUsd, priceFor } from '@shared/prices';
 
@@ -449,11 +449,11 @@ export function ModelMenu({ models, value, onChange }: Props) {
         className="model-trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`Model: ${current?.label ?? value}`}
+        aria-label={`Model: ${current?.label ?? prettyLabel(value)}`}
         onClick={() => (open ? setOpen(false) : openMenu())}
       >
         {current && <ProviderBadge m={current} size={18} />}
-        {current?.label ?? value}
+        {current?.label ?? prettyLabel(value)}
         <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
           <path d="M3 4.5 6 7.5l3-3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

@@ -15,13 +15,13 @@ test('Koda reacts to clicks and to a chat, and can be hidden', async () => {
     await expect(koda).toBeVisible();
     await expect(koda).toHaveAttribute('data-mood', 'idle');
 
-    // It stands on top of the composer.
+    // It stands on the composer's top edge.
     // Koda re-snaps when the layout settles (models load, the composer resizes), so poll.
     await expect
       .poll(async () => {
         const k = await koda.boundingBox();
-        const c = await page.locator('.composer-wrap').boundingBox();
-        return k && c ? Math.abs(k.y + k.height - (c.y + 6)) : 99;
+        const c = await page.locator('.composer').boundingBox();
+        return k && c ? Math.abs(k.y + k.height - (c.y + 5)) : 99;
       }, { timeout: 8000 })
       .toBeLessThan(2);
 

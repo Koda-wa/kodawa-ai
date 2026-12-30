@@ -1,11 +1,17 @@
 :root {
-  --bg: #121211;
-  --surface: #1a1a18;
-  --surface-2: #22221f;
-  --line: #2e2e2a;
+  --bg: #0f0f0e;
+  --surface: #141413;
+  --surface-2: #1d1d1b;
+  --surface-3: #262623;
+  --line: rgba(236, 235, 230, 0.08);
+  --line-strong: rgba(236, 235, 230, 0.14);
   --text: #ecebe6;
-  --muted: #9a998f;
+  --soft: #b9b8ae;
+  --muted: #8f8e85;
+  --faint: #6b6a62;
   --accent: #ecebe6;
+  /* The lamp: the one warm color, for things that are live or waiting. */
+  --lamp: #e3b35a;
   --danger: #e0806b;
   --radius: 8px;
   --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
@@ -883,3 +889,99 @@ kbd { font: 12px var(--mono); padding: 2px 6px; border: 1px solid var(--line); b
 .live-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.6; animation: live-pulse 1.6s ease-in-out infinite; }
 @keyframes live-pulse { 50% { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+/* ---------- Workbench look ---------- */
+/* Sidebar: dense rows, one column, the square from the wordmark marks the open chat */
+.sidebar { background: var(--surface); gap: 8px; padding: 16px 12px; border-right: 1px solid var(--line); }
+.brand { font-weight: 500; font-size: 21px; padding: 4px 8px 12px; letter-spacing: -0.01em; }
+.brand .dot { background: var(--lamp); }
+.new-chat {
+  background: var(--surface-2); color: var(--text); font-weight: 500; text-align: left; height: 36px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; gap: 8px;
+}
+.new-chat::before { content: '+' / ''; color: var(--muted); font-size: 16px; line-height: 1; width: 12px; }
+.new-chat:hover { background: var(--surface-3); }
+.section-head { padding: 16px 10px 4px; font-size: 12px; color: var(--faint); }
+.chat-list { gap: 2px; }
+.chat-item { border-radius: 8px; position: relative; }
+.chat-open { padding: 0 10px; height: 32px; font-size: 13.5px; }
+.chat-item:hover { background: rgba(236, 235, 230, 0.04); }
+.chat-item.active { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.chat-item.active::before { content: ''; position: absolute; left: 3px; top: 13px; width: 3px; height: 6px; background: var(--lamp); }
+.group-toggle { height: 32px; padding: 0 8px; font-size: 13.5px; }
+.count { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.settings-btn { color: var(--muted); font-weight: 500; padding: 8px 10px; }
+
+/* Top bar */
+.topbar { height: 48px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.chat-title { font-size: 13.5px; font-weight: 500; color: var(--muted); }
+
+/* Messages: reading first */
+.messages { gap: 20px; padding-top: 32px; }
+.msg.assistant { line-height: 1.7; }
+.msg strong { font-weight: 600; }
+.msg.user { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px; }
+.msg code { background: var(--surface-3); border-radius: 6px; font-size: 13px; }
+.meta { font-family: var(--mono); font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+/* Tool steps read as a work log, not a stack of boxes */
+.tool, .tool-group-head { background: transparent; border: 0; padding: 4px 0; margin: 2px 0; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+.tool-summary { color: var(--muted); }
+.tool.done .tool-summary { color: var(--soft); }
+.tool-dot { width: 6px; height: 6px; }
+.tool.running .tool-dot { background: var(--lamp); opacity: 1; }
+.tool-group { margin: 8px 0; }
+.tool-group-head { gap: 10px; }
+.tool-group-head:hover { color: var(--text); }
+.tool-group-count { color: var(--soft); }
+.tool-group-body { margin-left: 3px; padding-left: 14px; border-left: 1px solid var(--line); }
+.tool-detail pre { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.tool.waiting { background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 14px; font-family: var(--font); }
+
+/* The running answer: the lamp square is the live signal */
+.msg.assistant.streaming > :last-child::after { background: var(--lamp); width: 8px; height: 8px; vertical-align: 0; border-radius: 0; }
+.live-meter { font-family: var(--mono); font-size: 11.5px; color: var(--muted); gap: 4px 16px; }
+.live-dot { width: 6px; height: 6px; border-radius: 0; background: var(--lamp); opacity: 1; animation: none; }
+
+/* Composer: one raised surface; switches are quiet tags with a lit square when on */
+.composer-wrap { padding-bottom: 16px; gap: 8px; }
+.composer { background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 16px; padding: 6px; }
+.composer:focus-within { border-color: rgba(236, 235, 230, 0.24); }
+.composer textarea::placeholder { color: var(--faint); }
+.tool-pill { background: transparent; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--soft); padding: 2px 8px 2px 7px; display: inline-flex; align-items: center; gap: 6px; }
+.tool-pill::before { content: ''; width: 5px; height: 5px; background: var(--lamp); }
+.icon-btn { border-radius: 10px; }
+.send { border-radius: 10px; }
+.send:disabled { background: var(--surface-3); color: var(--faint); }
+.composer-bottom, .composer-top { font-size: 12px; color: var(--faint); }
+.cost { font-family: var(--mono); font-size: 11.5px; }
+
+/* Empty chat */
+.empty h1 { font-weight: 500; font-size: 32px; letter-spacing: -0.015em; }
+.empty p { color: var(--muted); }
+
+/* Answers: lists, quotes, headings, tables, links and rules */
+.msg ul, .msg ol { margin: 0 0 10px; padding-left: 22px; }
+.msg li { margin: 2px 0; }
+.msg li > ul, .msg li > ol { margin: 2px 0 0; }
+.msg li::marker { color: var(--muted); }
+.msg h2, .msg h3, .msg h4 { font: 600 1.06em/1.4 var(--font); margin: 18px 0 8px; }
+.msg h2 { font-size: 1.2em; }
+.msg > :first-child { margin-top: 0; }
+.msg blockquote { margin: 0 0 10px; padding: 2px 0 2px 14px; border-left: 2px solid var(--line-strong); color: var(--soft); }
+.msg a { color: var(--text); text-decoration: underline; text-decoration-color: rgba(236, 235, 230, 0.35); text-underline-offset: 3px; }
+.msg a:hover { text-decoration-color: var(--lamp); }
+.msg hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+.md-table { overflow-x: auto; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 10px; }
+.md-table table { border-collapse: collapse; width: 100%; font-size: 0.93em; font-variant-numeric: tabular-nums; }
+.md-table th, .md-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+.md-table th { font-weight: 500; color: var(--soft); background: var(--surface); }
+.md-table tr:last-child td { border-bottom: 0; }
+
+/* Koda walks along the top of the composer: the end of the chat stays clear of it */
+.messages { padding-bottom: 80px; }
+
+/* The app's own update, at the foot of the sidebar */
+.update-note { margin: 0 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.update-note.ready { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; color: var(--text); }
+.update-note.ready span::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 8px; vertical-align: 2px; background: var(--lamp); }

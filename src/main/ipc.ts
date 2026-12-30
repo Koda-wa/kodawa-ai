@@ -31,6 +31,7 @@ import {
   addConnector, cancelSignIn, connectConnector, importClaudeServers, listConnectors, removeConnector, scanClaudeServers, setConnectorEnabled, signOut,
 } from './mcp/connectors';
 import { importFromLibreChat, saveAws, secretsStatus } from './store/secrets';
+import { installUpdate, updateState } from './updater';
 
 type Handler<C extends InvokeChannel> = (arg: InvokeMap[C][0], sender: WebContents) => InvokeMap[C][1] | Promise<InvokeMap[C][1]>;
 
@@ -115,6 +116,8 @@ export function registerIpc(browser: AiBrowser): void {
   // Starting with Windows only makes sense for the installed app, not a development build.
   const loginItem = () => ({ available: app.isPackaged, on: app.isPackaged && app.getLoginItemSettings().openAtLogin });
   handle('app:loginItem', () => loginItem());
+  handle('app:updateState', () => updateState());
+  handle('app:installUpdate', () => installUpdate());
   handle('app:setZoom', (factor, sender) => {
     const f = Number(factor);
     if (Number.isFinite(f)) sender.setZoomFactor(Math.min(2, Math.max(0.5, f)));

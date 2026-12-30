@@ -3,6 +3,7 @@ import type { AppInfo, ApprovalGroup, AppSettings, ImportScan, Project, Retentio
 import { EFFORTS, MODES, type Effort, type PermissionMode } from '@shared/modes';
 import { mascotOn, setMascotOn } from '../Mascot';
 import { loadVoicePrefs, saveVoicePrefs, type VoicePrefs } from '../voice';
+import { chime, setSoundsOn, soundsOn } from '../sounds';
 import { loadUiPrefs, saveUiPrefs, SCALES, type ChatWidth, type TextSize, type UiPrefs } from '../ui-prefs';
 import { Dot, Group, Row, Segmented, Switch, useSettings } from './ui';
 
@@ -24,6 +25,7 @@ const SHORTCUTS: Array<[string, string]> = [
 export function GeneralSection(p: { mode: PermissionMode; onMode: (m: PermissionMode) => void; effort: Effort; onEffort: (e: Effort) => void }) {
   const { run } = useSettings();
   const [koda, setKoda] = useState(mascotOn);
+  const [sounds, setSounds] = useState(soundsOn);
   const [ui, setUi] = useState<UiPrefs>(loadUiPrefs);
   const [login, setLogin] = useState<{ available: boolean; on: boolean } | null>(null);
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -88,6 +90,17 @@ export function GeneralSection(p: { mode: PermissionMode; onMode: (m: Permission
               { value: 'wide', label: 'Wide' },
             ]}
             onChange={(width) => setPrefs({ ...ui, width })}
+          />
+        </Row>
+        <Row label="Sounds" desc="A short chime when an answer is done, and another when the AI asks you something or waits for an Allow.">
+          <Switch
+            label="Sounds"
+            checked={sounds}
+            onChange={(on) => {
+              setSounds(on);
+              setSoundsOn(on);
+              if (on) chime('done', true);
+            }}
           />
         </Row>
         <Row label="Show Koda" desc="The little helper that walks around and reacts to what the AI is doing. Click it to say hi.">

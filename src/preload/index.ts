@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent, webUtils } from 'electron';
-import type { BrowserState, ChatEvent, ConnectorState, InvokeChannel, KodawaApi, PaneEvent, TerminalEvent, VoiceEvent } from '@shared/ipc-types';
+import type { BrowserState, ChatEvent, ConnectorState, InvokeChannel, KodawaApi, PaneEvent, TerminalEvent, UpdateState, VoiceEvent } from '@shared/ipc-types';
 
 /** Every invoke channel the renderer may use. Typed as a full record, so a new channel cannot be forgotten here. */
 const ALLOWED: Record<InvokeChannel, true> = {
@@ -74,6 +74,8 @@ const ALLOWED: Record<InvokeChannel, true> = {
   'app:loginItem': true,
   'app:setLoginItem': true,
   'app:setZoom': true,
+  'app:updateState': true,
+  'app:installUpdate': true,
   'usage:summary': true,
   'chats:export': true,
   'memories:export': true,
@@ -107,6 +109,7 @@ const api: KodawaApi = {
   voiceFeed: (samples) => ipcRenderer.send('voice:feed', samples),
   onVoiceEvent: (listener) => subscribe<VoiceEvent>('voice:event', listener),
   onChatsChanged: (listener) => subscribe<void>('chats:changed', () => listener()),
+  onUpdate: (listener) => subscribe<UpdateState>('app:update', listener),
   onPaneEvent: (listener) => subscribe<PaneEvent>('pane:event', listener),
   onTerminalEvent: (listener) => subscribe<TerminalEvent>('terminal:event', listener),
   onConnectorsEvent: (listener) => subscribe<ConnectorState[]>('connectors:event', listener),

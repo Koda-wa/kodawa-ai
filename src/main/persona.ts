@@ -14,6 +14,7 @@ const BASE = [
 /** Left out for helpers and side chats, which are not given plan_update. */
 const PLAN_LINE =
   'For work with several steps, keep a plan with plan_update (the whole list each time); the user sees the steps in the chat as you work. ' +
+  'Mark a step in_progress when you start it and completed when it is done; before your final reply every finished step is completed. ' +
   'When you need the user to choose or answer before you go on (an approach, a file, yes or no, a missing fact), call ask_user so they ' +
   'get buttons, instead of writing the options in your reply.';
 

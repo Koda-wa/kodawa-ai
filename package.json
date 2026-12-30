@@ -1,12 +1,15 @@
 {
   "name": "kodawa-ai",
   "productName": "Kodawa AI",
-  "version": "0.1.27",
+  "version": "0.1.28",
   "private": true,
   "description": "Desktop AI assistant for Amazon Bedrock models and the local Kodava model.",
   "author": "Kukzze",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/Koda-wa/kodawa-ai.git" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Koda-wa/kodawa-ai.git"
+  },
   "main": "out/main/index.js",
   "type": "module",
   "scripts": {
@@ -24,6 +27,7 @@
     "@aws-sdk/client-bedrock": "3.1181.0",
     "@aws-sdk/client-bedrock-runtime": "3.1181.0",
     "@modelcontextprotocol/sdk": "1.32.2",
+    "electron-updater": "6.8.12",
     "sherpa-onnx-node": "1.13.8",
     "zod": "4.6.7"
   },
@@ -76,7 +80,16 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Kodawa AI",
       "installerIcon": "build/icon.ico",
-      "uninstallerIcon": "build/icon.ico"
-    }
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "Kodawa-AI-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Koda-wa",
+        "repo": "kodawa-ai",
+        "releaseType": "release"
+      }
+    ]
   }
 }

@@ -32,6 +32,7 @@ import { splitSpoken, visiblePart } from '@shared/speech';
 import { costOf, formatUsd } from '@shared/prices';
 import { LiveMeter, nextProgress, type Progress } from './LiveMeter';
 import { loadUiPrefs, saveUiPrefs, scaleKey, stepScale } from './ui-prefs';
+import { chime } from './sounds';
 
 const MODEL_KEY = 'kodawa.model';
 const TOOLSETS_KEY = 'kodawa.toolsets';
@@ -268,9 +269,9 @@ export function App() {
   useEffect(() => {
     void (async () => {
       await loadStatus();
+      // Chats come from this PC and show at once; the model list asks Bedrock in several regions and can take seconds.
       // Without keys the list still has the local Kodava model.
-      await loadModels();
-      await loadChats();
+      await Promise.all([loadChats(), loadModels()]);
     })();
   }, [loadStatus, loadModels, loadChats]);
 
@@ -321,6 +322,8 @@ export function App() {
       const live = liveParts.current;
       if (isLiveEvent(event)) {
         const next = applyLive(live.get(event.chatId) ?? [], event);
+        // The AI waits for an Allow or for an answer to its question.
+        if (event.type === 'approval') chime('ask');
         live.set(event.chatId, next);
         markActivity(event.chatId, waitsForUser(next) ? 'waiting' : 'working');
         if (event.type === 'turn') {
@@ -356,6 +359,8 @@ export function App() {
       // A stopped answer arrives as done with no token counts; it is not read aloud.
       const speakIt = speakNext.current === event.chatId && event.type === 'done' && event.inputTokens !== null;
       if (speakNext.current === event.chatId) speakNext.current = null;
+      // A finished answer chimes, unless it is about to be read aloud; a stopped one stays quiet.
+      if (event.type === 'done' && event.inputTokens !== null && !speakIt) chime('done');
       if (mine) {
         if (event.type === 'error') setError(event.message);
         setFlash({ mood: event.type === 'error' ? 'oops' : 'happy', at: Date.now() });

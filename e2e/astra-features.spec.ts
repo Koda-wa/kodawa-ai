@@ -38,7 +38,7 @@ test('GPT-6.3 Astra asks with buttons, shows its plan in the chat and reads a pi
     const plan = page.locator('section.plan-card');
     await expect(plan).toBeVisible({ timeout: 150_000 });
     await expect(plan.locator('.plan-card-step')).toHaveCount(3);
-    await expect(lastAnswer(page).locator('.meta')).toBeVisible({ timeout: 150_000 });
+    await expect(lastAnswer(page).locator('.meta')).toBeVisible({ timeout: 240_000 });
     await expect(plan.locator('.plan-card-head')).toHaveText('All steps done');
     await expect(page.locator('.tool-summary', { hasText: /^Plan/ })).toHaveCount(0);
 

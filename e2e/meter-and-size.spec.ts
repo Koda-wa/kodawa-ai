@@ -14,6 +14,16 @@ test('live meter while answering, and app size', async () => {
     await ready(page);
     const zoom = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.getZoomFactor());
 
+    // Count the notes the app plays, to see the chime when the answer is done.
+    await page.evaluate(() => {
+      const w = window as unknown as { notes: number };
+      w.notes = 0;
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args: Parameters<OscillatorNode['start']>) {
+        w.notes++;
+        return start.apply(this, args);
+      };
+    });
     await pickModel(page, 'GPT-6.3 Astra');
     await page.getByRole('button', { name: /^Effort:/ }).click();
     await page.getByRole('option', { name: /^Low/ }).click();
@@ -29,6 +39,8 @@ test('live meter while answering, and app size', async () => {
     // The meter goes away with the answer; the saved message shows the exact count.
     await expect(meter).toHaveCount(0);
     await expect(answer.locator('.meta')).toContainText(/out/);
+    // The done chime played its two notes.
+    await expect.poll(() => page.evaluate(() => (window as unknown as { notes: number }).notes)).toBe(2);
 
     await page.locator('body').click();
     await page.keyboard.press('Control+Equal');

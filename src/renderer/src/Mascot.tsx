@@ -46,7 +46,8 @@ function rangeOf(perch: Perch): { minX: number; maxX: number; y: number } | null
   if (perch === 'composer') {
     const wrap = box('.composer-wrap');
     const input = box('.composer');
-    if (wrap && input) r = { minX: input.left + 6, maxX: input.right - W - 6, y: wrap.top - H + 6 };
+    // Feet on the composer's top edge (not on the cost line above it), so Koda stands instead of hovering.
+    if (wrap && input) r = { minX: input.left + 6, maxX: input.right - W - 6, y: input.top - H + 5 };
   } else if (perch === 'sidebar') {
     const btn = box('.settings-btn');
     const side = box('.sidebar');
@@ -497,11 +498,22 @@ export function Figure({ mood }: { mood: Mood }) {
   const blush = mood === 'poke' || mood === 'happy' || mood === 'wave' ? 0.7 : 0.32;
   return (
     <svg viewBox="0 0 64 72" width={W} height={H} aria-hidden="true" className="koda-svg">
-      <ellipse className="k-shadow" cx="32" cy="69" rx="14" ry="2.3" fill="rgb(0 0 0 / 0.4)" />
+      <defs>
+        {/* One neutral, lighter on top: light from above gives the shell some volume. */}
+        <linearGradient id="k-shell" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f4f3ee" />
+          <stop offset="1" stopColor="#cfcdc4" />
+        </linearGradient>
+        <linearGradient id="k-body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#e6e4dc" />
+          <stop offset="1" stopColor="#c2c0b7" />
+        </linearGradient>
+      </defs>
+      <ellipse className="k-shadow" cx="32" cy="67.6" rx="12.5" ry="1.9" fill="rgb(0 0 0 / 0.5)" />
       <rect className="k-foot l" x="21.5" y="60" width="9" height="7" rx="3.5" fill="#cfcdc4" />
       <rect className="k-foot r" x="33.5" y="60" width="9" height="7" rx="3.5" fill="#cfcdc4" />
       <g className="k-body">
-        <rect x="18.5" y="46" width="27" height="17" rx="8" fill={SHELL} />
+        <rect x="18.5" y="46" width="27" height="17" rx="8" fill="url(#k-body)" />
         <rect x="30" y="54" width="4" height="4" rx="0.8" fill="#bdbbb2" />
         <g className="k-head">
           <g className="k-antenna">
@@ -510,8 +522,10 @@ export function Figure({ mood }: { mood: Mood }) {
           </g>
           <rect x="2.5" y="26" width="5" height="11" rx="2.5" fill="#cfcdc4" />
           <rect x="56.5" y="26" width="5" height="11" rx="2.5" fill="#cfcdc4" />
-          <rect x="5" y="12.5" width="54" height="38" rx="17" fill={INK} />
+          <rect x="5" y="12.5" width="54" height="38" rx="17" fill="url(#k-shell)" />
           <rect x="10" y="17.5" width="44" height="28" rx="12" fill={FACE} />
+          {/* The visor catches a little light in its top corner. */}
+          <path d="M15.5 23.5q2-3.4 6.5-4" fill="none" stroke="rgb(255 255 255 / 0.13)" strokeWidth="1.6" strokeLinecap="round" />
           <g fill="#e0806b" opacity={blush}>
             <ellipse cx="16.5" cy="40" rx="3" ry="1.8" />
             <ellipse cx="47.5" cy="40" rx="3" ry="1.8" />

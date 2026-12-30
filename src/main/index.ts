@@ -15,6 +15,7 @@ import { setPaneSinks } from './panes/events';
 import { closeConnectors, ensureConnectors, setConnectorsSink } from './mcp/connectors';
 import { stopTerminalOnQuit } from './panes/terminal';
 import { registerIpc } from './ipc';
+import { startUpdates } from './updater';
 
 const isDev = !!process.env.ELECTRON_RENDERER_URL;
 
@@ -105,6 +106,7 @@ if (!app.requestSingleInstanceLock()) {
     setConnectorsSink((list) => !win.isDestroyed() && win.webContents.send('connectors:event', list));
     registerBuiltInTools(browser);
     registerIpc(browser);
+    void startUpdates(win);
     // Connectors the user switched on come up in the background; one that needs a new sign-in waits for a click.
     void ensureConnectors();
     // Bring in new chats from Claude Code, Codex and Antigravity in the background, then refresh the sidebar.

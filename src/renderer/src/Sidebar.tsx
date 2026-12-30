@@ -1,5 +1,6 @@
 import { useState, type DragEvent } from 'react';
 import type { ChatActivity, ChatSummary, Project } from '@shared/ipc-types';
+import { UpdateNote } from './UpdateNote';
 
 interface Props {
   chats: ChatSummary[];
@@ -224,6 +225,7 @@ export function Sidebar({ chats, projects, chatId, draftProjectId, activity, onO
         </div>
       </nav>
 
+      <UpdateNote />
       <button type="button" className="ghost settings-btn" onClick={onSettings}>
         Settings
       </button>
