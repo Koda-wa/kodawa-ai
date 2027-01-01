@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { prettyLabel, type Modality, type ModelInfo } from '@shared/models';
+import { isAgentModel, prettyLabel, type Modality, type ModelInfo } from '@shared/models';
 import { supportsEffort } from '@shared/modes';
 import { formatUsd, priceFor } from '@shared/prices';
 
@@ -62,6 +62,7 @@ function costLevel(m: ModelInfo): number | null {
 
 function priceText(m: ModelInfo): string {
   if (m.local) return 'Free';
+  if (isAgentModel(m.id)) return 'Your plan';
   const p = priceFor(m.id);
   return p ? `$${p.in} · $${p.out}` : '';
 }
@@ -225,7 +226,7 @@ function Detail({ m, starred, onStar, onChoose, selected }: { m: ModelInfo; star
     { on: !!m.thinks, label: 'Thinks before answering' },
     {
       on: true,
-      label: m.local ? 'Runs tools (described in text)' : 'Runs tools: shell, files, web, PC',
+      label: m.local ? 'Runs tools (described in text)' : isAgentModel(m.id) ? `Runs ${m.provider}'s own tools` : 'Runs tools: shell, files, web, PC',
     },
     { on: supportsEffort(m.id), label: 'Effort levels, Low to Max' },
   ];
@@ -237,7 +238,7 @@ function Detail({ m, starred, onStar, onChoose, selected }: { m: ModelInfo; star
           <div className="detail-name">{m.label}</div>
           <div className="detail-sub">
             {m.provider}
-            {m.local ? ' · this PC' : m.region ? ` · ${m.note ?? m.region}` : ' · your region'}
+            {m.local ? ' · this PC' : isAgentModel(m.id) ? ` · ${m.note ?? 'your account'}` : m.region ? ` · ${m.note ?? m.region}` : ' · your region'}
           </div>
         </div>
         <button
@@ -287,6 +288,8 @@ function Detail({ m, starred, onStar, onChoose, selected }: { m: ModelInfo; star
       <div className="detail-label">Price</div>
       {m.local ? (
         <p className="detail-price">Free, runs on your GPU</p>
+      ) : isAgentModel(m.id) ? (
+        <p className="detail-price">No AWS cost. It runs in {m.provider} and uses {m.note ? m.note.replace(/^Your /, 'your ') : 'your account'}'s plan.</p>
       ) : p ? (
         <>
           <p className="detail-price">

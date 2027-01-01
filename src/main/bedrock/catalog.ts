@@ -75,9 +75,43 @@ export function resetModelCache(): void {
   inflight = null;
 }
 
+/**
+ * A list fetched while the internet was down (or a region did not answer) misses models, and the window only asks
+ * once. So the list is fetched again in the background until it is complete, and the window hears when it changed.
+ */
+let changed: (() => void) | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+const RETRY_FIRST_MS = 15_000;
+const RETRY_MAX_MS = 2 * 60_000;
+let retryMs = RETRY_FIRST_MS;
+
+export function onModelListChanged(listener: (() => void) | null): void {
+  changed = listener;
+}
+
+const idsOf = (models: ModelInfo[]) => models.map((m) => m.id).join('\n');
+
+function retryLater(): void {
+  if (retryTimer || !changed) return;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    // Each try waits longer than the one before, up to two minutes.
+    retryMs = Math.min(retryMs * 2, RETRY_MAX_MS);
+    const before = cached ? idsOf(cached.models) : '';
+    void listModels(true)
+      .then((models) => {
+        if (idsOf(models) !== before) changed?.();
+      })
+      // fetchModels schedules the next try itself while the list is still partial.
+      .catch(() => undefined);
+  }, retryMs);
+  retryTimer.unref?.();
+}
+
 async function fetchModels(): Promise<ModelInfo[]> {
   const gen = generation;
-  const home = (await loadAws())?.region ?? '';
+  const aws = await loadAws();
+  const home = aws?.region ?? '';
   let partial = false;
   let homeIds: string[] = [];
   try {
@@ -109,6 +143,9 @@ async function fetchModels(): Promise<ModelInfo[]> {
   if (gen === generation) {
     for (const m of models) if (m.region) lastRegion.set(m.id, m.region);
     cached = { at: Date.now(), models, ttl: partial ? PARTIAL_TTL_MS : TTL_MS };
+    // Without AWS keys there is nothing more to fetch.
+    if (partial && aws) retryLater();
+    else if (!partial) retryMs = RETRY_FIRST_MS;
   }
   return models;
 }

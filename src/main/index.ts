@@ -17,7 +17,7 @@ import { stopTerminalOnQuit } from './panes/terminal';
 import { registerIpc } from './ipc';
 import { startUpdates } from './updater';
 import { agentApps, closeAgentApps } from './providers/agents';
-import { resetModelCache } from './bedrock/catalog';
+import { onModelListChanged, resetModelCache } from './bedrock/catalog';
 
 const isDev = !!process.env.ELECTRON_RENDERER_URL;
 
@@ -109,6 +109,8 @@ if (!app.requestSingleInstanceLock()) {
     registerBuiltInTools(browser);
     registerIpc(browser);
     void startUpdates(win);
+    // A model list fetched offline is completed in the background; the picker then reloads it.
+    onModelListChanged(() => !win.isDestroyed() && win.webContents.send('models:changed'));
     // Agent apps signed in on this PC (Antigravity and others): their models join the picker without opening Settings.
     setTimeout(() => {
       void agentApps()
