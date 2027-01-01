@@ -1,7 +1,7 @@
 {
   "name": "kodawa-ai",
   "productName": "Kodawa AI",
-  "version": "0.1.32",
+  "version": "0.1.33",
   "private": true,
   "description": "Desktop AI assistant for Amazon Bedrock models and the local Kodava model.",
   "author": "Kukzze",

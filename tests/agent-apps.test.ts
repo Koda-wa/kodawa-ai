@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 const settings = new Map<string, string>();
 vi.mock('../src/main/store/db', () => ({ getSetting: (k: string) => settings.get(k) ?? null, setSetting: (k: string, v: string) => settings.set(k, v) }));
 
-import { AGENT_APPS, agentApps, agentModels, earlier, modeFor, runAgentApp } from '../src/main/providers/agents';
+import { AGENT_APPS, agentApps, agentModels, earlier, modeFor, runAgentApp, setAgentHidden } from '../src/main/providers/agents';
 import type { ToolEvent } from '../src/main/agent/loop';
 
 AGENT_APPS.push({ id: 'fake', name: 'Fake Agent', account: 'test account', commands: [process.execPath], args: [path.join(__dirname, 'fixtures', 'fake-acp-agent.cjs')], login: [], site: '', missing: '' });
@@ -64,4 +64,15 @@ describe('agent apps', () => {
     });
     expect(text).toContain('picked yes');
   }, 30_000);
+});
+
+describe('hiding an agent app', () => {
+  it('takes its models out of the model menu and brings them back', () => {
+    settings.set('agents.models', JSON.stringify({ antigravity: [{ id: 'gemini-helium-high', name: 'Gemini Helium (High)' }] }));
+    expect(agentModels().map((m) => m.id)).toEqual(['agent:antigravity:gemini-helium-high']);
+    setAgentHidden('antigravity', true);
+    expect(agentModels()).toEqual([]);
+    setAgentHidden('antigravity', false);
+    expect(agentModels()).toHaveLength(1);
+  });
 });

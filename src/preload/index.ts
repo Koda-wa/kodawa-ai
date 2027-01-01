@@ -81,6 +81,7 @@ const ALLOWED: Record<InvokeChannel, true> = {
   'app:installUpdate': true,
   'agents:list': true,
   'agents:signIn': true,
+  'agents:setHidden': true,
   'usage:summary': true,
   'chats:export': true,
   'memories:export': true,

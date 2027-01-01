@@ -287,6 +287,7 @@ function agentDesc(a: AgentAppStatus): string {
   if (!a.signedIn) return a.error ?? `Installed. Sign in with your ${a.account}, then press Check again.`;
   const names = a.models.map((m) => m.name);
   const shown = names.slice(0, 4).join(', ') + (names.length > 4 ? ', …' : '');
+  if (a.hidden) return `Signed in with your ${a.account}. Hidden from the model menu.`;
   return `Signed in with your ${a.account}. ${names.length} model${names.length === 1 ? '' : 's'}: ${shown}`;
 }
 
@@ -324,7 +325,22 @@ function AgentAppsGroup({ onChanged }: { onChanged: () => void }) {
       {apps?.map((a) => (
         <Row key={a.id} label={a.name} desc={agentDesc(a)}>
           <span className="row-inline">
-            <Dot state={a.signedIn ? 'on' : 'off'} />
+            <Dot state={a.signedIn && !a.hidden ? 'on' : 'off'} />
+            {a.signedIn && (
+              <button
+                type="button"
+                className="ghost small"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    setApps(await window.kodawa.invoke('agents:setHidden', { id: a.id, hidden: !a.hidden }));
+                    onChanged();
+                  })
+                }
+              >
+                {a.hidden ? 'Show in menu' : 'Hide from menu'}
+              </button>
+            )}
             {a.installed ? (
               <button type="button" className="ghost small" disabled={busy} onClick={() => void run(async () => { await window.kodawa.invoke('agents:signIn', a.id); })}>
                 {a.signedIn ? 'Switch account' : 'Sign in'}

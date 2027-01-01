@@ -115,14 +115,37 @@ function known(): Known {
 
 const statusCache = new Map<string, AgentAppStatus>();
 
+/** Apps the user took out of the model menu. Their models stay saved, so showing them again needs no new check. */
+const HIDDEN_KEY = 'agents.hidden';
+
+function hiddenApps(): Set<string> {
+  try {
+    return new Set(JSON.parse(getSetting(HIDDEN_KEY) ?? '[]') as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+export function setAgentHidden(id: string, hidden: boolean): void {
+  const set = hiddenApps();
+  if (hidden) set.add(id);
+  else set.delete(id);
+  setSetting(HIDDEN_KEY, JSON.stringify([...set]));
+  const s = statusCache.get(id);
+  if (s) statusCache.set(id, { ...s, hidden });
+}
+
 /** Whether each app is installed and signed in, and its models. Starting an app costs no tokens. */
 export async function agentApps(refresh = false): Promise<AgentAppStatus[]> {
   return Promise.all(
     AGENT_APPS.map(async (app): Promise<AgentAppStatus> => {
+      const hidden = hiddenApps().has(app.id);
       const cached = statusCache.get(app.id);
-      if (cached && !refresh) return cached;
+      if (cached && !refresh) return { ...cached, hidden };
       const file = locate(app);
-      const base = { id: app.id, name: app.name, account: app.account, site: app.site, canSignIn: true, missing: app.missing };
+      const base = { id: app.id, name: app.name, account: app.account, site: app.site, canSignIn: true, missing: app.missing, hidden };
+      // A hidden app is not started at launch; Check again still checks it.
+      if (hidden && !refresh) return { ...base, installed: !!file, signedIn: (known()[app.id] ?? []).length > 0, models: known()[app.id] ?? [] };
       if (!file) return remember({ ...base, installed: false, signedIn: false, models: [] });
       const client = start(app, file, os.homedir());
       try {
@@ -163,7 +186,8 @@ export function signInAgent(id: string): void {
 /** Models of signed-in agent apps for the model picker (from the last check, so the list never waits on an app). */
 export function agentModels(): ModelInfo[] {
   const all = known();
-  return AGENT_APPS.flatMap((app) =>
+  const hidden = hiddenApps();
+  return AGENT_APPS.filter((app) => !hidden.has(app.id)).flatMap((app) =>
     (all[app.id] ?? []).map((m) => ({
       id: `${AGENT_PREFIX}${app.id}:${m.id}`,
       label: m.name,

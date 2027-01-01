@@ -174,6 +174,8 @@ export interface AgentAppStatus {
   /** What to install when it is not on this PC. */
   missing: string;
   models: Array<{ id: string; name: string }>;
+  /** Taken out of the model menu by the user. */
+  hidden?: boolean;
   error?: string;
 }
 
@@ -579,6 +581,7 @@ export interface InvokeMap {
   'app:installUpdate': [void, void];
   'agents:list': [{ refresh?: boolean }, AgentAppStatus[]];
   'agents:signIn': [string, void];
+  'agents:setHidden': [{ id: string; hidden: boolean }, AgentAppStatus[]];
   'usage:summary': [number, UsageSummary];
   'chats:export': [void, { folder: string; count: number }];
   'memories:export': [void, { file: string }];

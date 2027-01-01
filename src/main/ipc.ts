@@ -32,7 +32,7 @@ import {
 } from './mcp/connectors';
 import { importFromLibreChat, saveAws, secretsStatus } from './store/secrets';
 import { installUpdate, updateState } from './updater';
-import { agentApps, signInAgent } from './providers/agents';
+import { agentApps, setAgentHidden, signInAgent } from './providers/agents';
 
 type Handler<C extends InvokeChannel> = (arg: InvokeMap[C][0], sender: WebContents) => InvokeMap[C][1] | Promise<InvokeMap[C][1]>;
 
@@ -123,6 +123,11 @@ export function registerIpc(browser: AiBrowser): void {
     return list;
   });
   handle('agents:signIn', (id) => signInAgent(String(id)));
+  handle('agents:setHidden', async (o) => {
+    setAgentHidden(String(o.id), o.hidden === true);
+    resetModelCache();
+    return agentApps();
+  });
   handle('app:updateState', () => updateState());
   handle('app:installUpdate', () => installUpdate());
   handle('app:setZoom', (factor, sender) => {
