@@ -16,6 +16,7 @@ import type { ChatTurn } from '../providers/types';
 import { validateInput } from '../tools/registry';
 import { repairMessages, wellFormed } from './well-formed';
 import { capToolText, contextLimit, estimateTokens, fitTo, limitFromError } from './context';
+import { bedrockHost, isNetworkError, waitForNetwork } from './network';
 import { fitImages, IMAGE_LONG_SIDE, IMAGE_SMALL_SIDE, IMAGE_TOO_LARGE, loadResizer } from './fit-images';
 import type { HelperResult, HelperTask, Tool, ToolGroup, ToolImage } from '../tools/types';
 
@@ -87,6 +88,10 @@ export interface AgentRequest {
   takeMessages?: () => Array<string | LateMessage>;
   /** Reads images for a model that cannot see them (tests replace it); defaults to a Claude model on Bedrock. */
   readImages?: (images: ToolImage[], context: { question: string; tool: string; fromUser?: boolean }, signal: AbortSignal) => Promise<ImageReading | null>;
+  /** Called with true while the run waits for a lost internet connection, and false when it goes on. */
+  onOffline?: (offline: boolean) => void;
+  /** Lets tests replace the check that the connection is back. */
+  online?: (host: string) => Promise<boolean>;
   /** Lets tests replace Bedrock. */
   send?: (input: ConstructorParameters<typeof ConverseStreamCommand>[0], signal: AbortSignal) => Promise<AsyncIterable<ConverseStreamOutput>>;
 }
@@ -133,6 +138,8 @@ export function isTransientError(e: unknown): boolean {
 }
 
 const TRANSIENT_RETRIES = 2;
+/** Lost connections one run waits out; each wait lasts until the internet is back or OFFLINE_WAIT_MS passes. */
+const OFFLINE_TRIES = 20;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Settles with the promise, or rejects as soon as the signal aborts. */
@@ -529,6 +536,29 @@ export function loaderTool(groups: ToolGroup[], load: (g: ToolGroup) => Tool[]):
 /** Model -> tools -> model loop over Bedrock ConverseStream, until the model stops asking for tools. */
 export async function runAgent(req: AgentRequest): Promise<AgentResult> {
   const send = req.send ?? ((input, signal) => defaultSend(input, signal, req.region));
+  // A lost connection does not end the run: it waits for the internet to come back and asks again.
+  let offlineTries = 0;
+  const waitOnline = async (): Promise<boolean> => {
+    if (req.signal.aborted || offlineTries >= OFFLINE_TRIES) return false;
+    offlineTries++;
+    req.onOffline?.(true);
+    try {
+      const back = await waitForNetwork({ signal: req.signal, host: bedrockHost(req.region), check: req.online });
+      if (back) await pause(Math.min(offlineTries, 5) * 1_000);
+      return back && !req.signal.aborted;
+    } finally {
+      req.onOffline?.(false);
+    }
+  };
+  const sendOnline = async (input: ConstructorParameters<typeof ConverseStreamCommand>[0]) => {
+    for (;;) {
+      try {
+        return await send(input, req.signal);
+      } catch (e) {
+        if (!isNetworkError(e) || !(await waitOnline())) throw e;
+      }
+    }
+  };
   const messages: Message[] = toBedrockMessages(req.turns);
   // Tools in the request: the run's own, plus apps the model loads on demand. Every tool can be called by name.
   const groups = req.toolGroups ?? [];
@@ -676,6 +706,10 @@ export async function runAgent(req: AgentRequest): Promise<AgentResult> {
         stream = await send(request(), req.signal);
       } catch (e) {
         const msg = String((e as Error)?.message ?? '');
+        if (!req.signal.aborted && isNetworkError(e) && (await waitOnline())) {
+          attempt--;
+          continue;
+        }
         if (attempt >= 3 || req.signal.aborted) throw e;
         if (isTransientError(e) && attempt < TRANSIENT_RETRIES) {
           await pause(800 * (attempt + 1));
@@ -754,8 +788,20 @@ export async function runAgent(req: AgentRequest): Promise<AgentResult> {
     for (let retry = 0; ; retry++) {
       try {
         await consume(stream);
+        offlineTries = 0;
         break;
       } catch (e) {
+        // The connection dropped mid-answer: wait for it, then ask for the step again. Text already shown stays,
+        // and the new attempt starts on a new paragraph.
+        if (!req.signal.aborted && isNetworkError(e) && (await waitOnline())) {
+          blocks.clear();
+          stopReason = 'end_turn';
+          filter = new ToolCallFilter(tag);
+          if (shown) separatorPending = true;
+          retry--;
+          stream = await sendOnline(request());
+          continue;
+        }
         if (req.signal.aborted || shown || retry >= TRANSIENT_RETRIES || !isTransientError(e)) throw e;
         blocks.clear();
         stopReason = 'end_turn';

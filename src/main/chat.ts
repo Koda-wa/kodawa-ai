@@ -191,13 +191,13 @@ export function sendMessage(input: SendInput, emit: (e: ChatEvent) => void): { c
     // What this answer has cost so far, helpers and image readings included. Unlike `usage`, it is never reset mid-run.
     const spent = { usd: 0 };
     // The live meter under the answer: exact tokens of finished steps plus an estimate for the step still streaming.
-    const meter = { startedAt: Date.now(), input: 0, cached: 0, output: 0, streamed: 0, sent: 0 };
+    const meter = { startedAt: Date.now(), input: 0, cached: 0, output: 0, streamed: 0, sent: 0, offline: false };
     const progress = (force = false) => {
       const now = Date.now();
       if (!force && now - meter.sent < 250) return;
       meter.sent = now;
-      const { startedAt, input, cached, output, streamed } = meter;
-      emit({ chatId, type: 'progress', startedAt, input, cached, output: output + Math.round(streamed / 4), usd: spent.usd });
+      const { startedAt, input, cached, output, streamed, offline } = meter;
+      emit({ chatId, type: 'progress', startedAt, input, cached, output: output + Math.round(streamed / 4), usd: spent.usd, offline });
     };
     const charge = (delta: Usage) => {
       spent.usd += callCost(input.modelId, delta);
@@ -257,6 +257,11 @@ export function sendMessage(input: SendInput, emit: (e: ChatEvent) => void): { c
           onStream: (chars) => {
             meter.streamed += chars;
             progress();
+          },
+          onOffline: (offline) => {
+            meter.offline = offline;
+            if (offline) meter.streamed = 0;
+            progress(true);
           },
           budget: { usd: spendLimitFrom(getSetting('spendLimitUsd')), spent: () => spent.usd },
           vision: local ? false : (await modelInfo(input.modelId))?.inputs?.includes('image') ?? true,

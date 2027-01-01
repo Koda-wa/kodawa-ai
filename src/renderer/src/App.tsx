@@ -314,8 +314,8 @@ export function App() {
   useEffect(() => {
     return window.kodawa.onChatEvent((event) => {
       if (event.type === 'progress') {
-        const { chatId: id, startedAt, input, cached, output, usd } = event;
-        setProgress((cur) => ({ ...cur, [id]: nextProgress(cur[id], { startedAt, input, cached, output, usd }) }));
+        const { chatId: id, startedAt, input, cached, output, usd, offline } = event;
+        setProgress((cur) => ({ ...cur, [id]: nextProgress(cur[id], { startedAt, input, cached, output, usd, offline }) }));
         return;
       }
       const mine = event.chatId === chatIdRef.current;

@@ -481,7 +481,7 @@ export type ChatEvent =
   /** Saved messages changed mid-run (a message sent while it worked was handed over): reload them; the live answer starts over. */
   | { chatId: string; type: 'turn' }
   /** The answer so far: tokens read and written (written includes an estimate for the step still streaming) and cost. */
-  | { chatId: string; type: 'progress'; startedAt: number; input: number; cached: number; output: number; usd: number }
+  | { chatId: string; type: 'progress'; startedAt: number; input: number; cached: number; output: number; usd: number; offline?: boolean }
   | { chatId: string; type: 'error'; message: string };
 
 /** The app's own update: a new version found, downloading, or ready to install on restart. */

@@ -7,6 +7,8 @@ export interface Progress {
   cached: number;
   output: number;
   usd: number;
+  /** The run lost its internet connection and waits for it to come back. */
+  offline?: boolean;
   /** When each output count arrived, for the speed. */
   samples: Array<{ t: number; out: number }>;
 }
@@ -57,10 +59,11 @@ export function LiveMeter({ p }: { p: Progress }) {
   const speed = rate(p.samples, now);
   return (
     <div className="live-meter" role="status" aria-live="off" aria-label="Answer progress">
-      <span className="live-dot" aria-hidden="true" />
+      <span className={p.offline ? 'live-dot offline' : 'live-dot'} aria-hidden="true" />
       <span>{elapsed(now - p.startedAt)}</span>
+      {p.offline && <span className="live-offline">No internet · waiting to continue</span>}
       <span title="Tokens written so far">↓ {compact(p.output)} tokens</span>
-      {speed >= 1 && <span title="Tokens written per second">{Math.round(speed)}/s</span>}
+      {speed >= 1 && !p.offline && <span title="Tokens written per second">{Math.round(speed)}/s</span>}
       {p.input > 0 && (
         <span title="Tokens read so far">
           ↑ {compact(p.input)} in{p.cached > 0 ? ` (${compact(p.cached)} cached)` : ''}
